@@ -116,6 +116,14 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- VersionHelper.java is an HTL Use-object without a Java package; javadoc cannot document it -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
