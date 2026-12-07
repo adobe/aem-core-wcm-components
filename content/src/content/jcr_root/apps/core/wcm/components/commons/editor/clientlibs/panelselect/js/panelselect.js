@@ -209,7 +209,8 @@
                     items.push({
                         id: child.path,
                         name: child.name,
-                        title: that.getTitle(child, panelContainerItems[child.name], index + 1)
+                        title: that.getTitle(child, panelContainerItems[child.name], index + 1),
+                        plainTitle: that.getPlainTitle(child, panelContainerItems[child.name])
                     });
                 });
 
@@ -227,6 +228,7 @@
          * @param {Object[]} items Array of data items
          * @param {String} items[].id Item ID (path)
          * @param {String} items[].title Item title
+         * @param {String} [items[].plainTitle] Item title as plain text, used for the accessible name of the reorder button
          */
         _createItems: function(items) {
             var activeIndex = this._panelContainer.getActiveIndex();
@@ -247,6 +249,8 @@
                     variant: "minimal"
                 });
                 button.setAttribute("coral-table-roworder", true);
+                button.setAttribute("aria-label", Granite.I18n.get("Reorder {0}", items[i].plainTitle || items[i].name,
+                    "Accessible name of the button used to reorder a panel; {0} is the panel title"));
                 var dragHandleCell = new Coral.Table.Cell();
                 dragHandleCell.appendChild(button);
                 this._elements.reorderButtons.push(button);
@@ -412,6 +416,20 @@
             }
         },
 
+        /**
+         * Retrieves the plain text title (without markup or index) of an item, e.g. "Teaser: WKND Adventures".
+         *
+         * @param {Granite.author.Editable} editable The [Editable]{@link Granite.author.Editable} representing the item
+         * @param {Object} item The item data
+         * @returns {String} The plain text title
+         */
+        getPlainTitle: function(editable, item) {
+            var title = Granite.I18n.getVar(
+                ns.editableHelper.getEditableDisplayableName(editable)
+            );
+            var subTitle = item && (item[PN_PANEL_TITLE] || item.title);
+            return subTitle ? title + ": " + subTitle : title;
+        },
         /**
          * Retrieves a title from item data. If no item data exists, or it doesn't have a title
          * instead lookup the editable display name of the corresponding [Editable]{@link Granite.author.Editable}.

@@ -69,3 +69,141 @@ describe("Panel Selector getTitle", function() {
     });
 
 });
+
+describe("Panel Selector getPlainTitle", function() {
+
+    const PN_PANEL_TITLE = "cq:panelTitle";
+    let getPlainTitle;
+
+    beforeAll(function() {
+        getPlainTitle = CQ.CoreComponents.PanelSelector.prototype.getPlainTitle;
+    });
+
+    it("combines the display name and cq:panelTitle", function() {
+        const item = {};
+        item[PN_PANEL_TITLE] = "WKND Adventures";
+
+        expect(getPlainTitle({ displayName: "Teaser" }, item)).toBe("Teaser: WKND Adventures");
+    });
+
+    it("falls back to the item title", function() {
+        expect(getPlainTitle({ displayName: "Teaser" }, { title: "Featured" }))
+            .toBe("Teaser: Featured");
+    });
+
+    it("returns only the display name when no subtitle exists", function() {
+        expect(getPlainTitle({ displayName: "Accordion" }, null)).toBe("Accordion");
+    });
+
+});
+
+describe("Panel Selector reorder button accessibility", function() {
+
+    let createItems;
+    let savedCoralTable;
+    let savedCoralButton;
+    let savedI18nGet;
+
+    beforeAll(function() {
+        createItems = CQ.CoreComponents.PanelSelector.prototype._createItems;
+    });
+
+    beforeEach(function() {
+        savedCoralTable = Coral.Table;
+        savedCoralButton = Coral.Button;
+        savedI18nGet = Granite.I18n.get;
+
+        function Cell() {}
+        Cell.prototype.set = function(options) {
+            this.content = options.content;
+            return this;
+        };
+        Cell.prototype.appendChild = function(child) {
+            this.child = child;
+        };
+
+        Coral.Table = function() {};
+        Coral.Table.Cell = Cell;
+
+        Coral.Button = function() {};
+        Coral.Button.prototype.set = function(options) {
+            this.options = options;
+            return this;
+        };
+        Coral.Button.prototype.setAttribute = function(name, value) {
+            this[name] = value;
+        };
+
+        Granite.I18n.get = function(message, title) {
+            return message.replace("{0}", title);
+        };
+    });
+
+    afterEach(function() {
+        Coral.Table = savedCoralTable;
+        Coral.Button = savedCoralButton;
+        Granite.I18n.get = savedI18nGet;
+    });
+
+    it("uses the plain title for the reorder button accessible name", function() {
+        const row = {
+            appendChild: function() {},
+            dataset: {}
+        };
+        const table = {
+            items: {
+                add: function() {
+                    return row;
+                }
+            },
+            style: {},
+            offsetHeight: 0
+        };
+        const selector = Object.create(CQ.CoreComponents.PanelSelector.prototype);
+        selector._panelContainer = {
+            getActiveIndex: function() {
+                return 0;
+            }
+        };
+        selector._elements = { table: table };
+
+        createItems.call(selector, [{
+            id: "/content/teaser",
+            name: "item1",
+            title: "<b>Teaser: WKND Adventures</b>",
+            plainTitle: "Teaser: WKND Adventures"
+        }]);
+
+        expect(selector._elements.reorderButtons.length).toBe(1);
+        expect(selector._elements.reorderButtons[0]["aria-label"])
+            .toBe("Reorder Teaser: WKND Adventures");
+    });
+
+    it("falls back to the item name for the accessible name", function() {
+        const table = {
+            items: {
+                add: function() {
+                    return { appendChild: function() {}, dataset: {} };
+                }
+            },
+            style: {},
+            offsetHeight: 0
+        };
+        const selector = Object.create(CQ.CoreComponents.PanelSelector.prototype);
+        selector._panelContainer = {
+            getActiveIndex: function() {
+                return 0;
+            }
+        };
+        selector._elements = { table: table };
+
+        createItems.call(selector, [{
+            id: "/content/panel",
+            name: "item1",
+            title: "Panel"
+        }]);
+
+        expect(selector._elements.reorderButtons[0]["aria-label"]).toBe("Reorder item1");
+    });
+
+});
