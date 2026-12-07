@@ -15,6 +15,7 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.wcm.core.components.internal.models.v1;
 
+import java.awt.ComponentOrientation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
@@ -174,6 +175,13 @@ public class PageImpl extends AbstractComponentImpl implements Page {
     public String getLanguage() {
         return currentPage == null ? Locale.getDefault().toLanguageTag()
                 : currentPage.getLanguage(false).toLanguageTag();
+    }
+
+    @Override
+    @JsonIgnore
+    public String getTextDirection() {
+        Locale locale = currentPage == null ? Locale.getDefault() : currentPage.getLanguage(false);
+        return ComponentOrientation.getOrientation(locale).isLeftToRight() ? "ltr" : "rtl";
     }
 
     @Override
