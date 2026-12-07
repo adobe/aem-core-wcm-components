@@ -165,7 +165,7 @@ public interface Page extends ContainerExporter, Component {
      *
      * @return {@code "rtl"} if the language of the page is written from right to left, {@code "ltr"} otherwise; suitable as value of the
      * HTML {@code dir} attribute
-     * @since com.adobe.cq.wcm.core.components.models 12.34.0
+     * @since com.adobe.cq.wcm.core.components.models 12.35.0
      */
     @JsonIgnore
     default String getTextDirection() {
