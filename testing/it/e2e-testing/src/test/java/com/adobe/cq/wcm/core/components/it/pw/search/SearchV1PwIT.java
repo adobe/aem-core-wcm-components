@@ -102,7 +102,6 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
     @Test
     public void testClearButton() throws Exception {
         createSearch();
-        // without a theme the clear button has no box, so its state is checked via aria-hidden
         Locator clear = page.locator(".cmp-search__clear");
         assertThat(clear).not().hasAttribute("aria-hidden", "false");
         query("Page");
@@ -111,6 +110,21 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         assertThat(searchInput()).hasValue("");
         assertThat(clear).hasAttribute("aria-hidden", "true");
         assertThat(results()).isHidden();
+    }
+
+    @Test
+    public void testClearButtonFocusIndicator() throws Exception {
+        createSearch();
+        query("Page");
+        Locator clear = page.locator(".cmp-search__clear");
+        assertThat(clear).hasAttribute("aria-hidden", "false");
+        searchInput().press("Tab");
+        assertThat(clear).isFocused();
+
+        assertThat(clear).hasCSS("outline-style", "solid");
+        assertThat(clear).hasCSS("outline-width", "2px");
+        assertThat(clear).hasCSS("outline-color", "rgb(20, 115, 230)");
+        assertThat(clear).hasCSS("outline-offset", "2px");
     }
 
     @Test
