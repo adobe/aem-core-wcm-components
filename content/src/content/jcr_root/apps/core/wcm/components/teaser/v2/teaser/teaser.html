@@ -27,8 +27,8 @@
     <!--/* Links cannot be nested, so the teaser is not wrapped in its link when the description renders links. The
            description is only filtered (as it is rendered: no comments, no scripts) when it may contain links. */--><a class="cmp-teaser__link"
        data-sly-set.description="${teaser.description}"
-       data-sly-set.renderedDescription="${description && ('<a' in description || '<A' in description) ? description : '' @ context='html'}"
-       data-sly-set.descriptionHasLinks="${renderedDescription && ('<a ' in renderedDescription || '<a>' in renderedDescription)}"
+       data-sly-set.descriptionForLinkCheck="${description && ('<a' in description || '<A' in description) ? description : '' @ context='html'}"
+       data-sly-set.descriptionHasLinks="${descriptionForLinkCheck && ('<a ' in descriptionForLinkCheck || '<a>' in descriptionForLinkCheck)}"
        data-sly-attribute="${teaser.link.htmlAttributes}"
        data-sly-unwrap="${!teaser.link.valid || !teaser.actions.empty || !(teaser.pretitle || teaser.title || teaser.description) || descriptionHasLinks}"
        data-cmp-clickable="${teaser.data ? true : false}">
