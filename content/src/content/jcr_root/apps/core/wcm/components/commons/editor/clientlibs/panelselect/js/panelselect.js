@@ -57,6 +57,23 @@
     }
 
     /**
+     * Retrieves the authored sub title of a panel item.
+     *
+     * @param {Object} item The item data
+     * @returns {String} The authored panel title, the item title, or an empty string
+     */
+    function getPanelSubTitle(item) {
+        if (item) {
+            if (item[PN_PANEL_TITLE]) {
+                return item[PN_PANEL_TITLE];
+            } else if (item.title) {
+                return item.title;
+            }
+        }
+        return "";
+    }
+
+    /**
      * @typedef {Object} PanelSelectorConfig Represents a Panel Selector configuration object
      * @property {Granite.author.Editable} editable The [Editable]{@link Granite.author.Editable} against which to create the panel selector
      * @property {HTMLElement} target The target against which to attach the panel selector UI
@@ -209,7 +226,8 @@
                     items.push({
                         id: child.path,
                         name: child.name,
-                        title: that.getTitle(child, panelContainerItems[child.name], index + 1)
+                        title: that.getTitle(child, panelContainerItems[child.name], index + 1),
+                        label: that.getLabel(child, panelContainerItems[child.name])
                     });
                 });
 
@@ -226,7 +244,8 @@
          * @private
          * @param {Object[]} items Array of data items
          * @param {String} items[].id Item ID (path)
-         * @param {String} items[].title Item title
+         * @param {String} items[].title Item title (HTML)
+         * @param {String} [items[].label] Plain text item label, used for the accessible name of the reorder button
          */
         _createItems: function(items) {
             var activeIndex = this._panelContainer.getActiveIndex();
@@ -247,6 +266,8 @@
                     variant: "minimal"
                 });
                 button.setAttribute("coral-table-roworder", true);
+                // the drag handle is an icon only button, give it an accessible name
+                button.setAttribute("aria-label", Granite.I18n.get("Reorder {0}", [items[i].label || items[i].name]));
                 var dragHandleCell = new Coral.Table.Cell();
                 dragHandleCell.appendChild(button);
                 this._elements.reorderButtons.push(button);
@@ -424,17 +445,9 @@
          */
         getTitle: function(editable, item, index)  {
             var title = "<span class='foundation-layout-util-subtletext cmp-panelselector__indexMarker'>" + index + "</span>&nbsp;&nbsp;";
-            var subTitle = "";
+            var subTitle = getPanelSubTitle(item);
 
             title = title + " " + Granite.I18n.getVar(ns.editableHelper.getEditableDisplayableName(editable));
-
-            if (item) {
-                if (item[PN_PANEL_TITLE]) {
-                    subTitle = item[PN_PANEL_TITLE];
-                } else if (item.title) {
-                    subTitle = item.title;
-                }
-            }
 
             if (subTitle) {
                 var safeSubTitle = isPanelTitleSanitizationEnabled() ? encodeHtml(subTitle) : subTitle;
@@ -442,6 +455,26 @@
             }
 
             return title;
+        },
+
+        /**
+         * Retrieves a plain text label of an item, in the form <i>Component name: Panel title</i>.
+         * Unlike [getTitle]{@link CQ.CoreComponents.PanelSelector#getTitle} it contains no markup and no index, so that it
+         * can be used as an accessible name (e.g. <code>aria-label</code>).
+         *
+         * @param {Granite.author.Editable} editable The [Editable]{@link Granite.author.Editable} representing the item
+         * @param {Object} item The item data
+         * @returns {String} The label
+         */
+        getLabel: function(editable, item) {
+            var label = Granite.I18n.getVar(ns.editableHelper.getEditableDisplayableName(editable));
+            var subTitle = getPanelSubTitle(item);
+
+            if (subTitle) {
+                label = label + ": " + subTitle;
+            }
+
+            return label;
         }
     });
 
