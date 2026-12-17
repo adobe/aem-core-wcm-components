@@ -157,6 +157,28 @@
                         linkURL="/content/core-components/teaser"
                         textIsRich="true"
                         titleFromPage="false"/>
+                    <title_v3_link_in_description
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Link In Description, No CTAs"
+                        sling:resourceType="core-component/components/title-v3"
+                        linkTarget="_self"
+                        type="h3"/>
+                    <teaser_v2_link_in_description
+                        jcr:description="&lt;p>Teaser description with an &lt;a href=&quot;https://www.adobe.com&quot;>inline link&lt;/a>&lt;/p>&#xd;&#xa;"
+                        jcr:primaryType="nt:unstructured"
+                        jcr:title="Teaser Title"
+                        sling:resourceType="core-component/components/teaser-v2"
+                        altValueFromDAM="true"
+                        descriptionFromPage="false"
+                        fileReference="/content/dam/core-components/core-comp-test-image.jpg"
+                        id="link-in-description-no-ctas-teaser"
+                        imageFromPageImage="false"
+                        isDecorative="false"
+                        linkTarget="_self"
+                        linkURL="/content/core-components/teaser"
+                        pretitle="Teaser Pretitle"
+                        textIsRich="true"
+                        titleFromPage="false"/>
                 </container_v1_667737784>
             </main>
             <aside

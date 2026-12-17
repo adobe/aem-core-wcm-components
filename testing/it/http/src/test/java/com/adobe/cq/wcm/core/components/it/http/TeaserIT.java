@@ -17,6 +17,7 @@ package com.adobe.cq.wcm.core.components.it.http;
 
 import org.apache.sling.testing.clients.ClientException;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
@@ -61,5 +62,18 @@ public class TeaserIT {
         assertEquals("Mismatched teaser content links", 1, html.select("a .cmp-teaser__content").size());
         // Expect teasers with CTAs to have CTA links
         assertEquals("Mismatched teaser content links", 2, html.select("a.cmp-teaser__action-link").size());
+    }
+
+    @Test
+    public void testNoTeaserLinkAroundDescriptionLinks() throws ClientException {
+        String content = adminPublish.doGet("/content/core-components/teaser/teaser-links.html", 200).getContent();
+        Element teaser = Jsoup.parse(content).getElementById("link-in-description-no-ctas-teaser");
+        assertNotNull("Teaser with a link in the description not found", teaser);
+        // Wrapping the description links in the teaser link would nest links, which the HTML parser splits into several
+        // copies of the teaser link (so "a a" never matches): expect the description link to be the only link
+        assertEquals("Expected no teaser link", 0, teaser.select("a.cmp-teaser__link").size());
+        assertEquals("Expected only the description link", 1, teaser.select("a").size());
+        assertEquals("Expected the description link", 1,
+            teaser.select(".cmp-teaser__description a[href^='https://www.adobe.com']").size());
     }
 }

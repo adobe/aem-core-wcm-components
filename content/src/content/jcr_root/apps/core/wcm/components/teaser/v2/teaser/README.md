@@ -51,7 +51,8 @@ The following properties are written to JCR for this Teaser component and are ex
     1. `link` - property that stores the Call-to-Action link
     1. `text` - property that stores the Call-to-Action text
 1. `./fileReference` - property or `file` child node - will store either a reference to the image file, or the image file
-1. `./linkURL` - link applied to teaser elements. URL or path to a content page
+1. `./linkURL` - link applied to teaser elements. URL or path to a content page. If no Call-to-Actions are defined, the whole teaser
+is wrapped in this link, unless the description contains links (links cannot be nested)
 1. `./pretitle` - defines the value of the teaser pretitle
 1. `./jcr:title` - defines the value of the teaser title and HTML `title` attribute of the teaser image
 1. `./titleFromPage` - defines whether or not the title value is taken from the linked page
