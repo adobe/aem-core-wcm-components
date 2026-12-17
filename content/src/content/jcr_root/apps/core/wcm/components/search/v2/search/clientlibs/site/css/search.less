@@ -80,6 +80,13 @@
     height: 1rem;
 }
 
+// The clear button has no box of its own (it only wraps the absolutely positioned icon), so the browser's default
+// focus ring has nothing to draw on. Show the keyboard focus indicator on the visible icon instead (WCAG 2.4.7).
+.cmp-search__clear:focus-visible .cmp-search__clear-icon {
+    outline: 2px solid #1473e6;
+    outline-offset: 2px;
+}
+
 .cmp-search__results {
     display: none;
 

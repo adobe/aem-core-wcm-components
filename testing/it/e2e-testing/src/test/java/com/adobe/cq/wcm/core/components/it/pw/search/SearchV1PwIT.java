@@ -113,6 +113,37 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         assertThat(results()).isHidden();
     }
 
+    /**
+     * SITES-55399: the clear button must show a visible focus indicator (WCAG 2.4.7) when reached with the keyboard.
+     * The button can have no box of its own (it only wraps an absolutely positioned icon), in which case the browser's
+     * default focus ring has nothing to draw on. The indicator is therefore measured on the first of the button or its
+     * icon that is actually rendered, and must be an explicit outline of at least 2px.
+     */
+    @Test
+    public void testClearButtonFocusIndicator() throws Exception {
+        createSearch();
+        query("Page");
+        Locator clear = page.locator(".cmp-search__clear");
+        assertThat(clear).hasAttribute("aria-hidden", "false");
+        searchInput().press("Tab");
+        assertThat(clear).isFocused();
+        assertTrue((Boolean) clear.evaluate("el => el.matches(':focus-visible')"));
+        Number outlineWidth = (Number) clear.evaluate("el => {"
+            + "  const candidates = [el, el.querySelector('.cmp-search__clear-icon')];"
+            + "  for (const c of candidates) {"
+            + "    if (!c) { continue; }"
+            + "    const box = c.getBoundingClientRect();"
+            + "    if (box.width === 0 || box.height === 0) { continue; }"
+            + "    const style = getComputedStyle(c);"
+            + "    if (style.outlineStyle === 'none' || style.outlineStyle === 'hidden') { return 0; }"
+            + "    return parseFloat(style.outlineWidth);"
+            + "  }"
+            + "  return 0;"
+            + "}");
+        assertTrue(outlineWidth.doubleValue() >= 2,
+            "the focused clear button must show an outline of at least 2px, but the outline width was " + outlineWidth);
+    }
+
     @Test
     public void testKeyEnterInput() throws Exception {
         createSearch();
