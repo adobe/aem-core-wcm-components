@@ -17,5 +17,5 @@
 <sly data-sly-template.placeholder="${@ isEmpty, classAppend, emptyTextAppend}">
     <div data-sly-test="${(wcmmode.edit || wcmmode.preview) && isEmpty}"
          class="cq-placeholder ${classAppend}"
-         data-emptytext="${component.properties.jcr:title}${emptyTextAppend && ' - '}${emptyTextAppend}"></div>
+         data-emptytext="${component.properties.jcr:title @ i18n, locale=request.locale}${emptyTextAppend && ' - '}${emptyTextAppend}"></div>
 </sly>
