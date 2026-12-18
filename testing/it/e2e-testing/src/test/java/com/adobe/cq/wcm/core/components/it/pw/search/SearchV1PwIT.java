@@ -113,6 +113,23 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         assertThat(results()).isHidden();
     }
 
+    /**
+     * SITES-55399: the clear button must show a visible focus indicator (WCAG 2.4.7) when reached with the keyboard.
+     */
+    @Test
+    public void testClearButtonFocusIndicator() throws Exception {
+        createSearch();
+        query("Page");
+        Locator clear = page.locator(".cmp-search__clear");
+        assertThat(clear).hasAttribute("aria-hidden", "false");
+        searchInput().press("Tab");
+        assertThat(clear).isFocused();
+        assertThat(clear).hasCSS("outline-style", "solid");
+        assertThat(clear).hasCSS("outline-width", "2px");
+        assertThat(clear).hasCSS("outline-color", "rgb(20, 115, 230)");
+        assertThat(clear).hasCSS("outline-offset", "2px");
+    }
+
     @Test
     public void testKeyEnterInput() throws Exception {
         createSearch();
