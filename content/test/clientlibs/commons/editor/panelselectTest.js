@@ -69,3 +69,130 @@ describe("Panel Selector getTitle", function() {
     });
 
 });
+
+describe("Panel Selector reorder buttons", function() {
+
+    const PN_PANEL_TITLE = "cq:panelTitle";
+    let savedCoral;
+    let savedI18nGet;
+    let buttons;
+
+    function Button() {
+        this.attributes = {};
+    }
+    Button.prototype.set = function(properties) {
+        Object.assign(this, properties);
+        return this;
+    };
+    Button.prototype.setAttribute = function(name, value) {
+        this.attributes[name] = value;
+    };
+
+    function Cell() {
+        this.children = [];
+    }
+    Cell.prototype.set = function(properties) {
+        Object.assign(this, properties);
+        return this;
+    };
+    Cell.prototype.appendChild = function(child) {
+        this.children.push(child);
+    };
+
+    function createSelector() {
+        return {
+            _panelContainer: {
+                getActiveIndex: function() {
+                    return -1;
+                }
+            },
+            _elements: {
+                table: {
+                    style: {},
+                    offsetHeight: 0,
+                    items: {
+                        add: function() {
+                            return {
+                                dataset: {},
+                                appendChild: function() {}
+                            };
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    beforeEach(function() {
+        savedCoral = { Button: Coral.Button, Table: Coral.Table };
+        savedI18nGet = Granite.I18n.get;
+        buttons = [];
+
+        Coral.Button = function() {
+            const button = new Button();
+            buttons.push(button);
+            return button;
+        };
+        Coral.Table = { Cell: Cell };
+        // mimic the placeholder substitution of the real Granite.I18n
+        Granite.I18n.get = function(message, variables) {
+            return message.replace(/\{(\d+)\}/g, function(match, index) {
+                return variables && variables[index] !== undefined ? variables[index] : match;
+            });
+        };
+    });
+
+    afterEach(function() {
+        Coral.Button = savedCoral.Button;
+        Coral.Table = savedCoral.Table;
+        Granite.I18n.get = savedI18nGet;
+    });
+
+    it("gives each reorder button an accessible name built from the panel label", function() {
+        const selector = createSelector();
+
+        CQ.CoreComponents.PanelSelector.prototype._createItems.call(selector, [
+            { id: "/content/a", name: "item_1", title: "<span>1</span> Teaser: WKND Adventures", label: "Teaser: WKND Adventures" },
+            { id: "/content/b", name: "item_2", title: "<span>2</span> Teaser: Downhill Skiing Wyoming", label: "Teaser: Downhill Skiing Wyoming" }
+        ]);
+
+        expect(buttons.length).toBe(2);
+        expect(buttons[0].attributes["aria-label"]).toBe("Reorder Teaser: WKND Adventures");
+        expect(buttons[1].attributes["aria-label"]).toBe("Reorder Teaser: Downhill Skiing Wyoming");
+    });
+
+    it("falls back to the item name when no label is available", function() {
+        const selector = createSelector();
+
+        CQ.CoreComponents.PanelSelector.prototype._createItems.call(selector, [
+            { id: "/content/a", name: "item_1", title: "<span>1</span>" }
+        ]);
+
+        expect(buttons[0].attributes["aria-label"]).toBe("Reorder item_1");
+    });
+
+    it("builds a plain text label from the component name and the authored panel title", function() {
+        const getLabel = CQ.CoreComponents.PanelSelector.prototype.getLabel;
+        const item = {};
+        item[PN_PANEL_TITLE] = "WKND Adventures";
+
+        expect(getLabel({ displayName: "Teaser" }, item)).toBe("Teaser: WKND Adventures");
+    });
+
+    it("uses the item title when there is no authored panel title and omits the separator when there is no title", function() {
+        const getLabel = CQ.CoreComponents.PanelSelector.prototype.getLabel;
+
+        expect(getLabel({ displayName: "Teaser" }, { title: "Surf Spots" })).toBe("Teaser: Surf Spots");
+        expect(getLabel({ displayName: "Teaser" }, {})).toBe("Teaser");
+        expect(getLabel({ displayName: "Teaser" })).toBe("Teaser");
+    });
+
+    it("does not add any markup to the label", function() {
+        const getLabel = CQ.CoreComponents.PanelSelector.prototype.getLabel;
+        const label = getLabel({ displayName: "Teaser" }, { title: "Surf Spots" });
+
+        expect(label).not.toContain("<");
+        expect(label).not.toContain("&nbsp;");
+    });
+
+});
