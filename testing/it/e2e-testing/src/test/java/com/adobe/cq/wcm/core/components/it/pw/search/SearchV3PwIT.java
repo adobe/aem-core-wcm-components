@@ -21,7 +21,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import com.adobe.cq.wcm.core.components.it.util.Commons;
-import com.microsoft.playwright.Locator;
 
 import static com.adobe.cq.wcm.core.components.it.util.Commons.RT_SEARCH_V3;
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -40,12 +39,6 @@ public class SearchV3PwIT extends SearchV2PwIT {
     @Override
     protected String searchClientlib() {
         return Commons.CLIENTLIBS_SEARCH_V3;
-    }
-
-    @Override
-    protected Locator clearFocusIndicator() {
-        // in v3 the clear button has its own box, so the outline is drawn on the button itself
-        return page.locator(".cmp-search__clear");
     }
 
     @Override

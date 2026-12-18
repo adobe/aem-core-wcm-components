@@ -77,14 +77,6 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         searchInput().fill(value);
     }
 
-    /**
-     * The element that carries the keyboard focus outline of the clear button. In v1 and v2 the button has no box of
-     * its own (it only wraps an absolutely positioned icon), so the outline is drawn on the icon.
-     */
-    protected Locator clearFocusIndicator() {
-        return page.locator(".cmp-search__clear-icon");
-    }
-
     @Test
     public void testDefaultConfiguration() throws Exception {
         createSearch();
@@ -132,10 +124,10 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         assertThat(clear).hasAttribute("aria-hidden", "false");
         searchInput().press("Tab");
         assertThat(clear).isFocused();
-        assertThat(clearFocusIndicator()).hasCSS("outline-style", "solid");
-        assertThat(clearFocusIndicator()).hasCSS("outline-width", "2px");
-        assertThat(clearFocusIndicator()).hasCSS("outline-color", "rgb(20, 115, 230)");
-        assertThat(clearFocusIndicator()).hasCSS("outline-offset", "2px");
+        assertThat(clear).hasCSS("outline-style", "solid");
+        assertThat(clear).hasCSS("outline-width", "2px");
+        assertThat(clear).hasCSS("outline-color", "rgb(20, 115, 230)");
+        assertThat(clear).hasCSS("outline-offset", "2px");
     }
 
     @Test
@@ -201,7 +193,7 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         query("Page");
         Locator items = results().locator(".cmp-search__item");
         assertThat(items).hasCount(10);
-        results().evaluate("(e) => e.scrollTop = e.scrollHeight");
+        results().evaluate("(e) -> e.scrollTop = e.scrollHeight".replace("->", "=>"));
         assertThat(items).hasCount(20);
     }
 }
