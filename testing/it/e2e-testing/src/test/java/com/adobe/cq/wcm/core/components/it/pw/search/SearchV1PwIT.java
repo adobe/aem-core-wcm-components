@@ -193,7 +193,7 @@ public class SearchV1PwIT extends ComponentPwBaseTest {
         query("Page");
         Locator items = results().locator(".cmp-search__item");
         assertThat(items).hasCount(10);
-        results().evaluate("(e) -> e.scrollTop = e.scrollHeight".replace("->", "=>"));
+        results().evaluate("(e) => e.scrollTop = e.scrollHeight");
         assertThat(items).hasCount(20);
     }
 }
