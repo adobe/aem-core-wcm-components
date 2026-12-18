@@ -17,15 +17,20 @@ package com.adobe.cq.wcm.core.components.internal.services;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
 import org.apache.sling.api.resource.Resource;
 import org.apache.sling.caconfig.management.ConfigurationManager;
-import org.apache.sling.caconfig.resource.ConfigurationResourceResolver;
+import org.apache.sling.caconfig.management.ConfigurationResourceResolverConfig;
+import org.apache.sling.caconfig.management.multiplexer.ConfigurationResourceResolvingStrategyMultiplexer;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
+import org.osgi.service.component.annotations.ReferencePolicyOption;
 import org.osgi.service.metatype.annotations.AttributeDefinition;
 import org.osgi.service.metatype.annotations.Designate;
 import org.osgi.service.metatype.annotations.ObjectClassDefinition;
@@ -64,10 +69,23 @@ public class CaConfigReferenceProvider implements ReferenceProvider {
     private ConfigurationManager configurationManager;
 
     /**
-     * The @{@link ConfigurationResourceResolver} service.
+     * The {@link ConfigurationResourceResolvingStrategyMultiplexer} service, used to look up a configuration resource
+     * in all configured bucket names at once.
      */
     @org.osgi.service.component.annotations.Reference
-    private ConfigurationResourceResolver configurationResourceResolver;
+    private ConfigurationResourceResolvingStrategyMultiplexer configurationResourceResolvingStrategy;
+
+    /**
+     * The {@link ConfigurationResourceResolverConfig} service, which provides the configured bucket names
+     * ({@code sling:configs} plus any additional ones). Where it is not registered, only {@code sling:configs}
+     * is used.
+     */
+    @org.osgi.service.component.annotations.Reference(
+            cardinality = ReferenceCardinality.OPTIONAL,
+            policy = ReferencePolicy.DYNAMIC,
+            policyOption = ReferencePolicyOption.GREEDY
+    )
+    private volatile ConfigurationResourceResolverConfig configurationResourceResolverConfig;
 
     private boolean enabled;
 
@@ -97,14 +115,26 @@ public class CaConfigReferenceProvider implements ReferenceProvider {
         if (page == null) {
             return references;
         }
+        Collection<String> bucketNames = getConfigBucketNames();
         for (String config : configurationManager.getConfigurationNames()) {
-            addCaConfigReference(config, resource, references);
+            addCaConfigReference(config, bucketNames, resource, references);
         }
         return references;
     }
 
-    private void addCaConfigReference(String configName, Resource resource, List<Reference> references) {
-        Resource configResource = configurationResourceResolver.getResource(resource, NN_SLING_CONFIGS, configName);
+    private Collection<String> getConfigBucketNames() {
+        ConfigurationResourceResolverConfig resolverConfig = configurationResourceResolverConfig;
+        if (resolverConfig != null) {
+            Collection<String> bucketNames = resolverConfig.configBucketNames();
+            if (bucketNames != null && !bucketNames.isEmpty()) {
+                return bucketNames;
+            }
+        }
+        return Collections.singletonList(NN_SLING_CONFIGS);
+    }
+
+    private void addCaConfigReference(String configName, Collection<String> bucketNames, Resource resource, List<Reference> references) {
+        Resource configResource = configurationResourceResolvingStrategy.getResource(resource, bucketNames, configName);
         if (configResource != null) {
             references.add(new Reference(CA_CONFIG_REFERENCE_TYPE, configName, configResource, getLastModificationTime(configResource)));
         }

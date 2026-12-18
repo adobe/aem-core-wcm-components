@@ -1,0 +1,10 @@
+{
+    "com.adobe.cq.wcm.core.components.internal.DataLayerConfig": {
+        "jcr:primaryType"                                            : "cq:Page",
+        "jcr:content"                                                : {
+            "jcr:primaryType" : "cq:PageContent",
+            "cq:lastModified": "2021-07-07T15:56:53.696+02:00",
+            "enabled"         : true
+        }
+    }
+}
