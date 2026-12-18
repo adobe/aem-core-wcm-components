@@ -15,9 +15,12 @@
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~*/
 package com.adobe.cq.wcm.core.components.internal.services;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.apache.sling.api.resource.PersistenceException;
 import org.apache.sling.api.resource.Resource;
+import org.apache.sling.caconfig.management.ConfigurationResourceResolverConfig;
 import org.apache.sling.testing.mock.caconfig.MockContextAwareConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,7 @@ import com.day.cq.wcm.api.reference.Reference;
 import io.wcm.testing.mock.aem.junit5.AemContext;
 import io.wcm.testing.mock.aem.junit5.AemContextExtension;
 
+import static com.adobe.cq.wcm.core.components.util.ComponentUtils.NN_SLING_CONFIGS;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(AemContextExtension.class)
@@ -40,6 +44,8 @@ class CaConfigReferenceProviderTest {
     private static final String TEST_CA_COMPONENT = TEST_PAGE + "/ca-page/jcr:content/par/title";
     private static final String TEST_NO_CA_COMPONENT = TEST_PAGE + "/no-ca-page/jcr:content/par/title";
     private static final String SLING_CONFIGS_ROOT = "/conf/mysite/sling:configs";
+    private static final String CUSTOM_BUCKET_NAME = "custom:configs";
+    private static final String CUSTOM_CONFIGS_ROOT = "/conf/mysite/" + CUSTOM_BUCKET_NAME;
 
     private CaConfigReferenceProvider caConfigReferenceProvider;
 
@@ -87,6 +93,52 @@ class CaConfigReferenceProviderTest {
         assertNotNull(resource);
         List<Reference> references = caConfigReferenceProvider.findReferences(resource);
         assertEquals(0, references.size());
+    }
+
+    @Test
+    void testFindReferencesInAdditionalBucket() throws PersistenceException {
+        context.load().json(TEST_BASE + "/test-custom-bucket-configs.json", CUSTOM_CONFIGS_ROOT);
+        deleteResource(SLING_CONFIGS_ROOT + "/" + DataLayerConfig.class.getName());
+        Resource resource = context.resourceResolver().getResource(TEST_CA_COMPONENT);
+        assertNotNull(resource);
+
+        // without additional bucket names only sling:configs is looked at
+        assertEquals(1, caConfigReferenceProvider.findReferences(resource).size());
+
+        registerBucketNames(NN_SLING_CONFIGS, CUSTOM_BUCKET_NAME);
+        List<Reference> references = caConfigReferenceProvider.findReferences(resource);
+        assertEquals(2, references.size());
+        Reference reference = getReference(references, HtmlPageItemsConfig.class);
+        assertNotNull(reference);
+        assertEquals(SLING_CONFIGS_ROOT + "/" + HtmlPageItemsConfig.class.getName(), reference.getResource().getPath());
+        reference = getReference(references, DataLayerConfig.class);
+        assertNotNull(reference);
+        assertEquals("caconfig", reference.getType());
+        assertEquals(CUSTOM_CONFIGS_ROOT + "/" + DataLayerConfig.class.getName(), reference.getResource().getPath());
+        assertEquals(1625666213696L, reference.getLastModified());
+    }
+
+    @Test
+    void testDefaultBucketTakesPrecedence() {
+        context.load().json(TEST_BASE + "/test-custom-bucket-configs.json", CUSTOM_CONFIGS_ROOT);
+        registerBucketNames(NN_SLING_CONFIGS, CUSTOM_BUCKET_NAME);
+        Resource resource = context.resourceResolver().getResource(TEST_CA_COMPONENT);
+        List<Reference> references = caConfigReferenceProvider.findReferences(resource);
+        assertEquals(2, references.size());
+        Reference reference = getReference(references, DataLayerConfig.class);
+        assertNotNull(reference);
+        assertEquals(SLING_CONFIGS_ROOT + "/" + DataLayerConfig.class.getName(), reference.getResource().getPath());
+        assertEquals(1623074213696L, reference.getLastModified());
+    }
+
+    private void registerBucketNames(String... bucketNames) {
+        context.registerService(ConfigurationResourceResolverConfig.class, () -> Arrays.asList(bucketNames));
+    }
+
+    private void deleteResource(String path) throws PersistenceException {
+        Resource toDelete = context.resourceResolver().getResource(path);
+        assertNotNull(toDelete);
+        context.resourceResolver().delete(toDelete);
     }
 
     @Test
