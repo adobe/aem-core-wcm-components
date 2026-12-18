@@ -168,6 +168,7 @@ jobs:
         id: genmatrix
         run: |
           bash testing/it/docker/test-run-it.sh
+          bash testing/it/docker/test-summarize-it.sh
           matrix=$(bash testing/it/docker/gen-browser-matrix.sh)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo 'aem_matrix={"include":[{"name":"cloud-ready","type":"sdk","image":"docker-adobe-cif-release.dr-uw2.adobeitc.com/circleci-aem-cloudready:27830-v2-openjdk21"},{"name":"6.5","type":"65","context_path":"/cp","image":"docker-adobe-cif-release.dr-uw2.adobeitc.com/circleci-aem:6.5.21.0-openjdk11"},{"name":"LTS","type":"lts","image":"docker-adobe-cif-release.dr-uw2.adobeitc.com/circleci-aem-lts:6.6.0-v2-openjdk21"}]}' >> "$GITHUB_OUTPUT"
@@ -470,7 +471,7 @@ jobs:
   # --------------------------------------------------------------------------
   summary:
     name: Test results summary
-    needs: [integration-test, browser-test]
+    needs: [prep, integration-test, browser-test]
     if: ${{ always() && (github.event_name == 'workflow_dispatch' || (github.repository == 'adobe/aem-core-wcm-components' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository))) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -482,4 +483,18 @@ jobs:
           path: all-reports
           pattern: 'it-*reports*'
       - name: Write results summary
-        run: node testing/it/docker/summarize-it.js all-reports >> "$GITHUB_STEP_SUMMARY"
+        env:
+          AEM_MATRIX: ${{ needs.prep.outputs.aem_matrix }}
+          BROWSER_MATRIX: ${{ needs.prep.outputs.browser_matrix }}
+        run: |
+          # Every leg the matrices should have produced, named like its report
+          # artifact (it-<leg>-reports), so a leg that uploaded nothing is listed
+          # as missing instead of silently dropping out of the totals.
+          expected=()
+          while IFS= read -r leg; do
+            expected+=(--expect "$leg")
+          done < <(jq -rn --argjson aem "${AEM_MATRIX:-null}" --argjson browser "${BROWSER_MATRIX:-null}" '
+            ($aem.include // []) as $aems
+            | ($aems[] | "http-\(.name)"),
+              ($aems[] as $a | ($browser.include // [])[] | "browser-\($a.name)-\(.name)")')
+          node testing/it/docker/summarize-it.js "${expected[@]}" all-reports >> "$GITHUB_STEP_SUMMARY"
